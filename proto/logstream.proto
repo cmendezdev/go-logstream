@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package logstream;
+
+option go_package = "github.com/cmendezdev/go-logstream/api/logstream";
+
+// LogEntry represents a single parsed log line.
+message LogEntry {
+    // Raw line exactly as it appeared in the source file.
+    string raw = 1;
+
+    // Parsed fields - empty if the parser couldn't extract them.
+    string timestamp = 2;
+    string level = 3;
+    string message = 4;
+    string source = 5;
+
+    // The file this entry came from.
+    string file_path = 6;
+
+    // Byte offset within the file for resume support.
+    int64 offset = 7;
+}
+
+// TailRequest describes which log file to tail and how.
+message TailRequest {
+    // Absolute or relative path to the log file.
+    string file_path = 1;
+
+    // Optional regex filter. Only lines matching this pattern are streamed.
+    string filter = 2;
+
+    // If true, keep the stream open and tail new lines as they're written.
+    bool follow = 3;
+
+    // If non-zero, start tailing from this byte offset (for resume).
+    int64 start_offset = 4;
+}
+
+// TailResponse wraps a single log entry and a status flag.
+message TailResponse {
+    LogEntry entry = 1;
+
+    // True if the server reached the end of the file (only meaningful when follow=false).
+    bool done = 2;
+
+    // Error message if something went wrong on the server side.
+    string error = 3;
+}
+
+// LogStream is the service exposed by the log streaming server.
+service LogStream {
+    // Tail opens a log file and streams parsed entries back to the client.
+    rpc Tail(TailRequest) returns (stream TailResponse);
+}
